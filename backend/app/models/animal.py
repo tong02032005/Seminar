@@ -18,7 +18,7 @@ class Animal(Base):
     __tablename__ = "animal"
     __table_args__ = (
         CheckConstraint("available IN (0, 1)", name="ck_animal_available"),
-        CheckConstraint("popularity >= 0", name="ck_animal_popularity"),
+        CheckConstraint("population >= 0", name="ck_animal_population"),
         {"sqlite_autoincrement": True},
     )
 
@@ -43,7 +43,7 @@ class Animal(Base):
     available: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("1")
     )
-    popularity: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    population: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     image: Mapped[str | None] = mapped_column(Text, server_default=text("NULL"))
 
 

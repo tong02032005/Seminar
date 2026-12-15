@@ -15,7 +15,7 @@ import { formatHours } from '../utils/format';
 export default function Home() {
   useDocumentTitle();
   const { lang, t, info } = useLanguage();
-  const featured = useAsync(() => getAnimals({ sort: 'popular', size: 6, lang }), [lang]);
+  const featured = useAsync(() => getAnimals({ sort: 'population', size: 6, lang }), [lang]);
   const zones = useAsync(() => getZones(lang), [lang]);
 
   const steps = [

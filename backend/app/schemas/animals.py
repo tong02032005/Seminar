@@ -16,7 +16,7 @@ class AnimalBase(BaseModel):
     zone_id: int
     category_id: int
     conservation_status_code: str = Field(min_length=2, max_length=2) # EX, EW, CR, EN, VU, NT, LC, DD, NE
-    popularity: int = Field(0, ge=0) # mặc định là 0 khi tạo mới bên csdl
+    population: int = Field(0, ge=0) # mặc định là 0 khi tạo mới bên csdl
     available: bool = True # true = đang hiển thị, false = đang ẩn (xóa mềm)
     image: str | None = None # đường dẫn ảnh
 
@@ -80,7 +80,7 @@ class AnimalUpdate(BaseModel):
     zone_id: int | None = None
     category_id: int | None = None
     conservation_status_code: str | None = Field(None, min_length=2, max_length=2)
-    popularity: int | None = Field(None, ge=0)
+    population: int | None = Field(None, ge=0)
     available: bool | None = None
     image: str | None = None
     translations: list[AnimalTranslationCreate] | None = None
@@ -109,7 +109,7 @@ class AnimalListItem(BaseModel):
     category_id: int
     conservation_status_code: str
     available: bool # khách luôn thấy true; admin thấy cả false (động vật đang ẩn)
-    popularity: int
+    population: int
     zone_name: str | None = None # tên khu vực theo ngôn ngữ đang chọn
     category_name: str | None = None # tên nhóm theo ngôn ngữ đang chọn
     has_poi: bool = False # đã có vị trí trên bản đồ chưa (admin cần biết trước khi xóa)

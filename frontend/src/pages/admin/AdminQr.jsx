@@ -1,26 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
-import { Download, Printer, Search } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import Skeleton from '../../components/common/Skeleton';
 import ErrorState from '../../components/common/ErrorState';
 import { useAsync } from '../../hooks/useAsync';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { getAnimalsAdmin, getZonesAdmin, getPublicSettings } from '../../services/api';
+import { getAnimalsAdmin, getZonesAdmin } from '../../services/api';
 
-const SCAN_TEXT = 'Quét để xem thông tin và nghe thuyết minh / Scan to read and listen · 扫码收听讲解';
 const trimSlash = (url) => url.trim().replace(/\/+$/, '');
 const slugify = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd')
   .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const toQr = (text, width = 320) => QRCode.toDataURL(text, { width, margin: 2 });
+const toQr = (text) => QRCode.toDataURL(text, { width: 320, margin: 2 });
 
-/** Tên + khu theo 3 ngôn ngữ: API admin chỉ trả tên của 1 ngôn ngữ mỗi lần nên gọi 3 lần rồi ghép theo id */
-async function loadAnimals() {
-  // ponytail: tối đa 100 con vật (giới hạn size của API); vượt quá thì lặp theo trang
-  const [vi, en, zh] = await Promise.all(['vi', 'en', 'zh'].map((lang) => getAnimalsAdmin({ size: 100, lang })));
-  const nameIn = (list, id) => list.items.find((a) => a.id === id)?.name;
-  return vi.items.map((a) => ({ ...a, name_en: nameIn(en, a.id), name_zh: nameIn(zh, a.id) }));
-}
+// ponytail: tối đa 100 con vật (giới hạn size của API); vượt quá thì lặp theo trang
+const loadAnimals = () => getAnimalsAdmin({ size: 100, lang: 'vi' }).then((r) => r.items);
 
 function useQr(text) {
   const [src, setSrc] = useState('');
@@ -32,7 +26,7 @@ function useQr(text) {
   return src;
 }
 
-function QrCard({ url, fileName, title, children, onPrint, printLabel = 'In bảng' }) {
+function QrCard({ url, fileName, title, children }) {
   const src = useQr(url);
   return (
     <div className="qr-card">
@@ -43,43 +37,24 @@ function QrCard({ url, fileName, title, children, onPrint, printLabel = 'In bả
         <a className="qr-card__link" href={url} target="_blank" rel="noreferrer">{url}</a>
         <div className="tag-row">
           <a className="btn btn--outline btn--sm" href={src} download={fileName}><Download size={16} /> Tải PNG</a>
-          <button className="btn btn--outline btn--sm" onClick={onPrint}><Printer size={16} /> {printLabel}</button>
         </div>
       </div>
     </div>
   );
 }
 
-/** Tạo mã QR cổng vào và từng con vật (vẽ trên trình duyệt, không lưu CSDL), tải PNG hoặc in bảng treo chuồng */
+/** Tạo mã QR cổng vào và từng con vật (vẽ trên trình duyệt, không lưu CSDL), tải PNG */
 export default function AdminQr() {
   useDocumentTitle('Mã QR');
   const [base, setBase] = useLocalStorage('qr-base-url', window.location.origin);
   const animals = useAsync(loadAnimals, []);
   const zones = useAsync(getZonesAdmin, []);
-  const info = useAsync(getPublicSettings, []);
   const [zoneId, setZoneId] = useState('');
   const [query, setQuery] = useState('');
-  const [sheets, setSheets] = useState([]); // các bảng đang chuẩn bị in
 
   const root = trimSlash(base) || window.location.origin;
-  const zooName = info.data?.zoo_name ?? 'ZooGuide';
   const shown = useMemo(() => (animals.data ?? []).filter((a) => (!zoneId || a.zone_id === Number(zoneId))
     && a.name.toLowerCase().includes(query.trim().toLowerCase())), [animals.data, zoneId, query]);
-
-  const gateSheet = { key: 'gate', url: `${root}/`, zone: zooName, name: 'Cổng vào', sub: 'Entrance · 入口' };
-  const animalSheet = (a) => ({
-    key: a.id, url: `${root}/animals/${a.id}`, zone: a.zone_name, name: a.name,
-    sub: [a.name_en, a.name_zh].filter(Boolean).join(' · '), scientific: a.scientific_name,
-  });
-
-  const print = async (items) => setSheets(await Promise.all(items.map(async (s) => ({ ...s, qr: await toQr(s.url, 640) }))));
-  useEffect(() => {
-    if (!sheets.length) return undefined;
-    const clear = () => setSheets([]);
-    window.addEventListener('afterprint', clear);
-    window.print();
-    return () => window.removeEventListener('afterprint', clear);
-  }, [sheets]);
 
   return (
     <>
@@ -91,15 +66,14 @@ export default function AdminQr() {
               placeholder="https://zoo.example.vn" />
           </label>
           <div className="admin-toolbar">
-            <span className="field__hint">Địa chỉ khách sẽ mở khi quét mã. In xong mà đổi địa chỉ thì phải in lại.</span>
+            <span className="field__hint">Địa chỉ khách sẽ mở khi quét mã. Đổi địa chỉ thì phải tải lại mã QR.</span>
             <button className="btn btn--outline btn--sm" onClick={() => setBase(window.location.origin)}>Dùng địa chỉ đang mở</button>
           </div>
         </section>
 
         <section className="panel">
           <h3>QR cổng vào</h3>
-          <QrCard url={gateSheet.url} fileName="qr-cong-vao.png" title="Cổng vào" printLabel="In"
-            onPrint={() => print([gateSheet])} />
+          <QrCard url={`${root}/`} fileName="qr-cong-vao.png" title="Cổng vào" />
         </section>
 
         <section className="stack">
@@ -112,9 +86,6 @@ export default function AdminQr() {
               <option value="">Tất cả khu</option>
               {zones.data?.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
             </select>
-            <button className="btn btn--primary" disabled={!shown.length} onClick={() => print(shown.map(animalSheet))}>
-              <Printer size={18} /> In tất cả bảng QR ({shown.length})
-            </button>
           </div>
 
           {animals.error ? <ErrorState error={animals.error} onRetry={animals.reload} /> : (
@@ -123,7 +94,7 @@ export default function AdminQr() {
                 ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height={190} radius={14} />)
                 : shown.map((a) => (
                   <QrCard key={a.id} url={`${root}/animals/${a.id}`} fileName={`qr-${a.id}-${slugify(a.name)}.png`}
-                    title={a.name} onPrint={() => print([animalSheet(a)])}>
+                    title={a.name}>
                     <small>{a.zone_name}</small>
                     <span className="tag-row">
                       {!a.available && <span className="tag tag--off" title="Khách quét sẽ thấy “Không tìm thấy”">Đang ẩn – khách quét sẽ thấy Không tìm thấy</span>}
@@ -136,18 +107,6 @@ export default function AdminQr() {
         </section>
       </div>
 
-      <div className="qr-print">
-        {sheets.map((s) => (
-          <article key={s.key} className="qr-sheet">
-            <p className="qr-sheet__zone">{s.zone}</p>
-            <h2>{s.name}</h2>
-            {s.sub && <p className="qr-sheet__sub">{s.sub}</p>}
-            {s.scientific && <p className="qr-sheet__sci"><em>{s.scientific}</em></p>}
-            <img src={s.qr} alt="" />
-            <p className="qr-sheet__scan">{SCAN_TEXT}</p>
-          </article>
-        ))}
-      </div>
     </>
   );
 }

@@ -39,7 +39,7 @@ def _to_item(animal: Animal, tr: AnimalTranslation | None) -> dict:
         "category_id": animal.category_id,
         "conservation_status_code": animal.conservation_status_code,
         "available": animal.available,
-        "popularity": animal.popularity,
+        "population": animal.population,
     }
 
 
@@ -61,7 +61,7 @@ async def search_animals(db: AsyncSession, q: str | None = None, category_id: in
                          page: int = 1, size: int = 20, include_hidden: bool = False) -> dict:
     """UC01 – Xem/tìm/lọc động vật.
 
-    Tham số: q – từ khóa tên; category_id, zone_id – bộ lọc; sort – name|popular|newest;
+    Tham số: q – từ khóa tên; category_id, zone_id – bộ lọc; sort – name|population|newest;
     lang – ngôn ngữ hiển thị; page/size – phân trang; include_hidden – True khi người gọi là admin (UC06).
     Trả về: {items, total, page, size} (schema AnimalPage). Không ném lỗi (không có kết quả -> items rỗng).
     """

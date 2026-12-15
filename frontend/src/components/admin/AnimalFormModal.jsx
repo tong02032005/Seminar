@@ -18,7 +18,7 @@ export const DESCRIPTION_FIELDS = [
   ['threat', 'Mối đe dọa'],
 ];
 const TEXT_KEYS = ['name', ...DESCRIPTION_FIELDS.map(([k]) => k)];
-const EMPTY = { scientific_name: '', zone_id: '', category_id: '', conservation_status_code: '', popularity: 0, available: true, image: null };
+const EMPTY = { scientific_name: '', zone_id: '', category_id: '', conservation_status_code: '', population: 0, available: true, image: null };
 const emptyContent = () => Object.fromEntries(TEXT_KEYS.map((k) => [k, '']));
 
 /**
@@ -77,7 +77,7 @@ export default function AnimalFormModal({ open, animalId, zones, categories, sta
       zone_id: Number(form.zone_id),
       category_id: Number(form.category_id),
       conservation_status_code: form.conservation_status_code,
-      popularity: Number(form.popularity) || 0,
+      population: Number(form.population) || 0,
       available: form.available,
       translations,
     };
@@ -133,7 +133,7 @@ export default function AnimalFormModal({ open, animalId, zones, categories, sta
               {statuses.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}
             </select>
           </FormField>
-          <FormField label="Độ phổ biến" id="a-pop" type="number" min="0" value={form.popularity} onChange={set('popularity')} />
+          <FormField label="Số lượng quần thể" id="a-pop" type="number" min="0" hint="Số cá thể ước tính ngoài tự nhiên." value={form.population} onChange={set('population')} />
           <FormField label="Ảnh (JPEG/PNG/WEBP/GIF, tối đa 2 MB)" id="a-img" hint={form.image ? 'Đã có ảnh – chọn file mới để thay.' : 'Chưa có ảnh.'}>
             <input id="a-img" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setFile(e.target.files[0] ?? null)} />
           </FormField>

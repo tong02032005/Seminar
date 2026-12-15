@@ -24,7 +24,7 @@ export default function Animals() {
     search: searchParams.get('q') ?? '',
     category: searchParams.get('category') ?? '',
     zone: searchParams.get('zone') ?? '',
-    sort: searchParams.get('sort') ?? 'popular',
+    sort: searchParams.get('sort') ?? 'population',
   });
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
   const debouncedSearch = useDebounce(filters.search);
@@ -61,12 +61,12 @@ export default function Animals() {
     lastWrittenQ.current = query.q;
     if (query.category_id) params.category = query.category_id;
     if (query.zone_id) params.zone = query.zone_id;
-    if (query.sort !== 'popular') params.sort = query.sort;
+    if (query.sort !== 'population') params.sort = query.sort;
     if (page > 1) params.page = page;
     setSearchParams(params, { replace: true });
   }, [query, page, setSearchParams]);
 
-  const resetFilters = () => setFilters({ search: '', category: '', zone: '', sort: 'popular' });
+  const resetFilters = () => setFilters({ search: '', category: '', zone: '', sort: 'population' });
   const data = animals.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
