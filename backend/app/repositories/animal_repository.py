@@ -44,7 +44,7 @@ async def list_animals(db: AsyncSession, lang: str, default_lang: str, search: s
     """UC01 – danh sách động vật đã lọc + phân trang.
 
     Tham số: search – tìm gần đúng theo tên hiển thị hoặc tên khoa học; category_id/zone_id – lọc;
-    sort – 'name' (A-Z) | 'popular' | 'newest'; include_hidden – True: lấy cả động vật đang ẩn (admin).
+    sort – 'name' (A-Z) | 'population' | 'newest'; include_hidden – True: lấy cả động vật đang ẩn (admin).
     Trả về: (các cặp (animal, bản dịch), tổng số kết quả trước phân trang).
     """
     stmt, tr, tr_def, tr_any = _select_translated(lang, default_lang)
@@ -62,7 +62,7 @@ async def list_animals(db: AsyncSession, lang: str, default_lang: str, search: s
     # Đếm tổng TRƯỚC khi cắt trang để FE tính được số trang
     total = await db.scalar(select(func.count()).select_from(stmt.subquery()))  # await: chờ SQLite đếm
     order = {
-        "popular": (Animal.popularity.desc(), Animal.id),
+        "population": (Animal.population.desc(), Animal.id),
         "newest": (Animal.id.desc(),),
     }.get(sort, (display_name, Animal.id))
     rows = (await db.execute(stmt.order_by(*order).offset(offset).limit(limit))).all()  # await: chờ trang kết quả
@@ -73,7 +73,7 @@ async def list_related(db: AsyncSession, animal: Animal, lang: str, default_lang
                  limit: int = 6) -> list[tuple[Animal, AnimalTranslation | None]]:
     """UC01 – động vật cùng nhóm HOẶC cùng khu vực, đang hiển thị, trừ chính nó.
 
-    Cùng nhóm xếp trước , rồi theo độ phổ biến. Trả về các cặp (animal, bản dịch).
+    Cùng nhóm xếp trước , rồi theo số lượng quần thể. Trả về các cặp (animal, bản dịch).
     """
     stmt, *_ = _select_translated(lang, default_lang)
     stmt = stmt.where(
@@ -82,7 +82,7 @@ async def list_related(db: AsyncSession, animal: Animal, lang: str, default_lang
         or_(Animal.category_id == animal.category_id, Animal.zone_id == animal.zone_id),
     ).order_by(
         case((Animal.category_id == animal.category_id, 0), else_=1),
-        Animal.popularity.desc(),
+        Animal.population.desc(),
         Animal.id,
     ).limit(limit)
     return _pick((await db.execute(stmt)).all())  # await: chờ SQLite trả kết quả

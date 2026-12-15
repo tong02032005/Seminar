@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, MapPin, Expand, Navigation } from 'lucide-react';
+import { ChevronLeft, MapPin, Expand, Navigation, Users } from 'lucide-react';
 import AnimalList from '../components/animals/AnimalList';
 import NarrationPlayer from '../components/animals/NarrationPlayer';
 import ConservationBadge from '../components/common/ConservationBadge';
@@ -14,7 +14,9 @@ import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { getAnimalById, getRelatedAnimals } from '../services/api';
 import { mediaUrl } from '../services/config';
+import { formatNumber } from '../utils/format';
 
+const LOCALES = { vi: 'vi-VN', en: 'en-US', zh: 'zh-CN' };
 const SECTIONS = ['appearance', 'distribution', 'ecology', 'behaviour', 'diet', 'reproduction', 'lifespan', 'ecological_role', 'threat'];
 
 /** UC01 bước 6 – chi tiết động vật theo ngôn ngữ, vị trí trên bản đồ, thuyết minh (UC03), động vật liên quan */
@@ -62,6 +64,12 @@ export default function AnimalDetail() {
             <p className="animal-detail__zone">
               <MapPin size={16} /> {t('zone')}: <Link to={`/zones/${animal.zone_id}`}>{animal.zone_name}</Link>
             </p>
+            {animal.population > 0 && (
+              <p className="animal-detail__zone">
+                <Users size={16} /> {t('population')}: <strong>{formatNumber(animal.population, LOCALES[lang])}</strong>{' '}
+                <span className="muted">{t('populationNote')}</span>
+              </p>
+            )}
             {animal.poi ? (
               <>
                 <p className="animal-detail__zone"><Navigation size={16} /> {animal.poi.name}{animal.poi.direction ? ` – ${animal.poi.direction}` : ''}</p>

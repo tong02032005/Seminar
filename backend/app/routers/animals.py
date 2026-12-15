@@ -27,7 +27,7 @@ async def list_animals(
     q: str | None = Query(None, description="Tìm theo tên hoặc tên khoa học"),
     category_id: int | None = Query(None, description="Lọc theo nhóm"),
     zone_id: int | None = Query(None, description="Lọc theo khu vực"),
-    sort: Literal["name", "popular", "newest"] = Query("name", description="Sắp xếp"),
+    sort: Literal["name", "population", "newest"] = Query("name", description="Sắp xếp"),
     lang: str | None = Query(None, description="vi | en | zh; bỏ trống = ngôn ngữ mặc định"),
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),

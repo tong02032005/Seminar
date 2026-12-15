@@ -36,7 +36,7 @@ ZONE_CENTERS = {
     "bird": (10.7876, 106.7034), "reptile": (10.7864, 106.7049),
 }
 
-# (tên khoa học, khu, nhóm, mức bảo tồn, đang hiển thị, độ phổ biến, tên vi, tên en)
+# (tên khoa học, khu, nhóm, mức bảo tồn, đang hiển thị, số lượng quần thể, tên vi, tên en)
 # Mô tả 9 mục × 3 ngôn ngữ nằm ở app/core/animal_details.py.
 # Kỳ giông Mexico để available=False (đang ẩn): kiểm tra POI của động vật bị ẩn không hiện với khách
 ANIMALS = (
@@ -138,12 +138,12 @@ async def load_sample_data(db: AsyncSession) -> dict[str, int]:
 
     category_ids = dict((await db.execute(select(Category.code, Category.id))).all())
     lang_names = ("vi", "en", "zh")
-    for index, (sci, zone, category, status, available, popularity, vi_name, en_name) in enumerate(ANIMALS):
+    for index, (sci, zone, category, status, available, population, vi_name, en_name) in enumerate(ANIMALS):
         if (await db.scalar(select(Animal.id).where(Animal.scientific_name == sci)) is not None
                 or await _animal_name_taken(db, vi_name, "vi") or await _animal_name_taken(db, en_name, "en")):
             continue
         animal = Animal(scientific_name=sci, zone_id=zone_ids[zone], category_id=category_ids[category],
-                        conservation_status_code=status, available=available, popularity=popularity,
+                        conservation_status_code=status, available=available, population=population,
                         image=IMAGES.get(sci))
         db.add(animal)
         await db.flush()

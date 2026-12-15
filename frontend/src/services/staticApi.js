@@ -25,7 +25,7 @@ function animalPage(all, { q, category_id, zone_id, sort = 'name', page = 1, siz
     && (!category_id || String(a.category_id) === String(category_id))
     && (!zone_id || String(a.zone_id) === String(zone_id)));
   const order = {
-    popular: (a, b) => b.popularity - a.popularity || a.id - b.id,
+    population: (a, b) => b.population - a.population || a.id - b.id,
     newest: (a, b) => b.id - a.id,
   }[sort] ?? ((a, b) => a.name.localeCompare(b.name) || a.id - b.id);
   items = [...items].sort(order);

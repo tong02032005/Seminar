@@ -27,7 +27,7 @@ export const getCategories = (lang) => http.guestGet('/api/categories', { lang }
 export const getConservationStatuses = (lang) => http.guestGet('/api/conservation-statuses', { lang });
 
 /* ============================ ĐỘNG VẬT ============================ */
-/** GET /api/animals?q=&category_id=&zone_id=&sort=name|popular|newest&page=&size=&lang= → {items, total, page, size} */
+/** GET /api/animals?q=&category_id=&zone_id=&sort=name|population|newest&page=&size=&lang= → {items, total, page, size} */
 export const getAnimals = (params = {}) => http.guestGet('/api/animals', params);
 export const getAnimalById = (id, lang) => http.guestGet(`/api/animals/${id}`, { lang });
 export const getRelatedAnimals = (id, lang, limit = 4) => http.guestGet(`/api/animals/${id}/related`, { lang, limit });

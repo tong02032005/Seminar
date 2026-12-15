@@ -41,7 +41,7 @@ export default function AnimalFilters({ filters, categories = [], zones = [], on
         <label className="select">
           <span>{t('sort')}</span>
           <select value={filters.sort} onChange={set('sort')}>
-            <option value="popular">{t('sortPopular')}</option>
+            <option value="population">{t('sortPopulation')}</option>
             <option value="name">{t('sortName')}</option>
             <option value="newest">{t('sortNewest')}</option>
           </select>
