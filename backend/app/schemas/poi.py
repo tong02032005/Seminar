@@ -91,6 +91,12 @@ class PoiListItem(PoiPublic):
     audio_langs: list[str] = []
 
 
+# [MỚI] Kết quả của GET /api/pois/{id}/nearest: giống một dòng danh sách POI, thêm khoảng cách (mét)
+# từ POI đã chọn tới POI này. Danh sách trả về đã sắp xếp gần trước, xa sau.
+class PoiNearest(PoiListItem):
+    distance_m: float
+
+
 class PoiContentOut(BaseModel):
     lang: str
     name: str

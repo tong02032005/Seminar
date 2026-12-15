@@ -142,3 +142,32 @@ def test_delete_poi_removes_contents_and_audio(client, admin, animal_ids, poi_by
     assert client.delete(f"/api/pois/{poi}", headers=admin).status_code == 204
     assert client.get(f"/api/pois/{poi}", headers=admin).status_code == 404
     assert not _saved_file(url).exists()
+
+
+# [MỚI] Test cho GET /api/pois/{id}/nearest (k POI gần nhất kèm khoảng cách)
+def test_nearest_pois(client, admin, animal_ids, poi_by_animal):
+    """Sắp gần -> xa, không chứa chính nó, đúng k phần tử; khách không thấy POI đang ẩn; lỗi 404 / 422."""
+    tiger_poi = poi_by_animal[animal_ids["Panthera tigris"]]
+    res = client.get(f"/api/pois/{tiger_poi}/nearest", params={"k": 3})
+    assert res.status_code == 200, res.text
+    items = res.json()
+    dists = [p["distance_m"] for p in items]
+    assert len(items) == 3 and dists == sorted(dists) and tiger_poi not in [p["id"] for p in items]
+
+    # So với cách tính tay: duyệt mọi POI khách thấy, lấy min khoảng cách -> phải trùng phần tử đầu
+    from app.services.poi_service import distance_m
+    pois = {p["id"]: p for p in client.get("/api/pois").json()}
+    me = pois[tiger_poi]
+    expect = min((p for p in pois.values() if p["id"] != tiger_poi),
+                 key=lambda p: distance_m(me["latitude"], me["longitude"], p["latitude"], p["longitude"]))
+    assert items[0]["id"] == expect["id"]
+
+    # Khách: POI của động vật đang ẩn (kỳ giông) không xuất hiện, và hỏi thẳng POI đó -> 404; admin thì thấy
+    axolotl_poi = poi_by_animal[animal_ids["Ambystoma mexicanum"]]
+    all_guest = client.get(f"/api/pois/{tiger_poi}/nearest", params={"k": 20}).json()
+    assert axolotl_poi not in [p["id"] for p in all_guest] and len(all_guest) == 14
+    assert client.get(f"/api/pois/{axolotl_poi}/nearest").status_code == 404
+    assert client.get(f"/api/pois/{axolotl_poi}/nearest", headers=admin).status_code == 200
+
+    assert client.get("/api/pois/9999/nearest").status_code == 404
+    assert client.get(f"/api/pois/{tiger_poi}/nearest", params={"k": 0}).status_code == 422

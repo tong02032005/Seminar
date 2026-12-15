@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.deps import get_optional_admin, require_admin
 from app.schemas.poi import (
-    AudioDraftOut, AudioSaveRequest, PoiAdmin, PoiCreate, PoiListItem, PoiPublic, PoiUpdate,
+    AudioDraftOut, AudioSaveRequest, PoiAdmin, PoiCreate, PoiListItem, PoiNearest, PoiPublic, PoiUpdate,
     TranslateRequest, TranslateResponse,
 )
 from app.services import poi_service
@@ -32,6 +32,16 @@ async def get_poi(poi_id: int, lang: str | None = _LANG, db: AsyncSession = Depe
                   viewer=Depends(get_optional_admin)):
     """UC03 – thuyết minh của một POI theo ngôn ngữ. 404 nếu không có hoặc động vật đang ẩn."""
     return await poi_service.get_poi(db, poi_id, lang, include_hidden=viewer is not None)
+
+
+# [MỚI] Khách và admin: k POI gần POI đã chọn nhất. Ví dụ GET /api/pois/1/nearest?k=2&lang=vi
+# k từ 1 đến 20 (ngoài khoảng -> 422). 404 nếu POI không có hoặc (với khách) động vật của nó đang ẩn.
+@router.get("/api/pois/{poi_id}/nearest", response_model=list[PoiNearest])
+async def nearest_pois(poi_id: int, k: int = Query(2, ge=1, le=20, description="Số POI gần nhất cần lấy"),
+                       lang: str | None = _LANG, db: AsyncSession = Depends(get_db),
+                       viewer=Depends(get_optional_admin)):
+    """[MỚI] Danh sách POI gần nhất, mỗi phần tử có thêm distance_m (mét), gần trước xa sau."""
+    return await poi_service.nearest_pois(db, poi_id, k, lang, include_hidden=viewer is not None)
 
 
 # --- Admin ---

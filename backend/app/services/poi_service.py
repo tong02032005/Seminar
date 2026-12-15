@@ -97,6 +97,33 @@ async def public_for_animal(db: AsyncSession, animal: Animal, lang: str | None) 
     return (await _build(db, [(poi, animal)], lang))[0]
 
 
+# [MỚI] ---------- POI gần nhất ----------
+
+def _poi_distance(a: Poi, b: Poi) -> float:
+    """[MỚI] Khoảng cách (m) giữa 2 POI, dùng lại distance_m bên dưới. Cột tọa độ là Decimal nên đổi sang float."""
+    return distance_m(float(a.latitude), float(a.longitude), float(b.latitude), float(b.longitude))
+
+
+async def nearest_pois(db: AsyncSession, poi_id: int, k: int = 2, lang: str | None = None,
+                       include_hidden: bool = False) -> list[dict]:
+    """[MỚI] k POI gần POI đã chọn nhất, kèm khoảng cách (m), gần trước xa sau.
+
+    1. Lấy mọi POI kèm động vật (khách: đã lọc bỏ POI của động vật đang ẩn).
+    2. Tìm POI đã chọn trong danh sách; không có (hoặc khách xem POI đang ẩn) -> 404.
+    3. Bỏ chính nó, sắp xếp theo (khoảng cách, id) để kết quả cố định khi bằng nhau, lấy k phần tử đầu.
+    4. Dựng dữ liệu trả về bằng _build (tên theo ngôn ngữ, thuyết minh...) rồi thêm distance_m.
+    Chỉ có 1 POI hoặc k lớn hơn số POI còn lại -> trả ít hơn k phần tử (có thể rỗng), không lỗi.
+    """
+    rows = await poi_repository.list_with_animal(db, include_hidden)
+    me = next((poi for poi, _ in rows if poi.id == poi_id), None)
+    if me is None:
+        raise NotFoundError("Không tìm thấy điểm tham quan")
+    others = sorted((row for row in rows if row[0].id != poi_id),
+                    key=lambda row: (_poi_distance(me, row[0]), row[0].id))[:k]
+    items = await _build(db, others, lang)
+    return [{**item, "distance_m": round(_poi_distance(me, poi), 1)} for item, (poi, _) in zip(items, others)]
+
+
 async def _get_or_404(db: AsyncSession, poi_id: int) -> Poi:
     poi = await poi_repository.get(db, poi_id)
     if poi is None:
